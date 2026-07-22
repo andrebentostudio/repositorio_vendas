@@ -1,0 +1,858 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Atendimentos — Consultoria 90 dias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --ink:#14171D; --steel:#5C6672; --line:#D3D8DE;
+  --paper:#FFFFFF; --substrate:#EEF0F3; --substrate-2:#E3E7EC;
+  --cyan:#0098D4; --magenta:#D6006E; --yellow:#F2C200; --graphite:#5C6672;
+  --cyan-soft:#E1F1FA; --magenta-soft:#FBE3EE; --yellow-soft:#FDF4D6; --graphite-soft:#E7EAEE;
+  --ok:#1B7F4B; --ok-soft:#DFF1E6;
+  --display:"Archivo","Arial Black",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --body:"Archivo",-apple-system,"Segoe UI",Arial,sans-serif;
+  --r:4px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--substrate);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;font-size:14px;color:inherit}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em}
+
+/* ---------- barra de controle de cor (assinatura) ---------- */
+.colorbar{display:flex;height:8px;width:100%}
+.colorbar i{flex:1}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 64px}
+
+header.top{background:var(--ink);color:#fff}
+.topin{max-width:1180px;margin:0 auto;padding:18px 20px 0;display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.reg{width:26px;height:26px;flex:none;margin-top:2px}
+.brand h1{font-size:19px;text-transform:uppercase;line-height:1.1}
+.brand p{margin:3px 0 0;font-family:var(--mono);font-size:10.5px;color:#98A2AE;letter-spacing:.06em;text-transform:uppercase}
+.counter{margin-left:auto;text-align:right;font-family:var(--mono)}
+.counter b{display:block;font-size:26px;font-weight:600;line-height:1}
+.counter span{font-size:10px;color:#98A2AE;letter-spacing:.09em;text-transform:uppercase}
+
+nav.tabs{max-width:1180px;margin:0 auto;padding:14px 20px 0;display:flex;gap:2px;overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:#98A2AE;padding:8px 14px;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+nav.tabs button:hover{color:#fff}
+nav.tabs button[aria-selected="true"]{color:#fff;border-bottom-color:var(--cyan)}
+
+.panel{display:none;padding-top:26px}
+.panel.on{display:block}
+
+/* ---------- blocos ---------- */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r)}
+.card>h2{font-size:12px;font-family:var(--mono);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:13px 18px;border-bottom:1px solid var(--line);background:var(--substrate)}
+.card>.pad{padding:18px}
+.cols{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;align-items:start}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+
+label{display:block;font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--steel);margin-bottom:5px}
+label em{font-style:normal;color:var(--magenta)}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(20,23,29,.09)}
+textarea{resize:vertical;min-height:74px;line-height:1.5}
+.field{margin-bottom:14px}
+.hint{font-size:11.5px;color:var(--steel);margin-top:5px}
+.mono{font-family:var(--mono)}
+[data-invalid]{border-color:var(--magenta)!important;background:#FFF7FA}
+
+.btn{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:10px 18px;border-radius:var(--r);cursor:pointer;font-weight:600;letter-spacing:.01em}
+.btn:hover{background:#000}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--substrate-2)}
+.btn.sm{padding:6px 11px;font-size:12px;font-weight:500}
+.btn.danger{border-color:var(--magenta);color:var(--magenta);background:transparent}
+.btn.danger:hover{background:var(--magenta-soft)}
+.row-btns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* ---------- seletor de origem (tintas de escala) ---------- */
+.inks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ink{position:relative}
+.ink input{position:absolute;opacity:0;pointer-events:none}
+.ink span{display:block;border:1px solid var(--line);border-radius:var(--r);padding:9px 6px 8px;text-align:center;cursor:pointer;font-family:var(--mono);font-size:11px;font-weight:500;background:var(--paper)}
+.ink span::before{content:"";display:block;height:6px;border-radius:2px;margin-bottom:7px;background:var(--c)}
+.ink input:focus-visible+span{box-shadow:0 0 0 3px rgba(20,23,29,.12)}
+.ink input:checked+span{border-color:var(--ink);background:var(--soft);font-weight:600}
+
+/* ---------- medidor de versões ---------- */
+.vmeter{display:flex;gap:4px;margin-top:8px}
+.vmeter i{flex:1;height:22px;border:1px solid var(--line);border-radius:2px;background:var(--paper);font-family:var(--mono);font-size:9.5px;font-style:normal;color:var(--steel);display:flex;align-items:center;justify-content:center}
+.vmeter i.f{background:var(--cyan);border-color:var(--cyan);color:#fff}
+.vmeter i.x{background:var(--magenta);border-color:var(--magenta);color:#fff}
+
+/* ---------- lista de registros ---------- */
+.rec{display:grid;grid-template-columns:6px 1fr;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);margin-bottom:9px;overflow:hidden}
+.rec>.stripe{background:var(--c)}
+.rec>.in{padding:12px 15px}
+.rec .l1{display:flex;gap:9px;align-items:baseline;flex-wrap:wrap;margin-bottom:5px}
+.rec .num{font-family:var(--mono);font-weight:600;font-size:13px}
+.rec .date{font-family:var(--mono);font-size:11px;color:var(--steel)}
+.rec .motive{font-weight:600;font-size:13.5px;margin-bottom:3px}
+.rec .txt{font-size:13px;color:#333A44}
+.rec .meta{font-family:var(--mono);font-size:10.5px;color:var(--steel);margin-top:7px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-block;font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:2px;background:var(--soft);color:var(--ink)}
+.tag.st{background:var(--substrate-2)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.al{background:var(--magenta-soft);color:var(--magenta)}
+.rec .acts{display:flex;gap:6px;margin-left:auto}
+.rec .acts button{background:none;border:0;color:var(--steel);cursor:pointer;font-family:var(--mono);font-size:10.5px;text-decoration:underline;padding:0}
+.rec .acts button:hover{color:var(--ink)}
+
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:34px 22px;text-align:center;color:var(--steel);background:var(--paper)}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:5px}
+
+/* ---------- painel ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px 15px}
+.kpi span{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--steel);margin-bottom:7px;min-height:24px}
+.kpi b{font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.kpi b i{font-style:normal;font-size:14px;font-weight:600;color:var(--steel)}
+.kpi.hl{background:var(--ink);border-color:var(--ink)}
+.kpi.hl span{color:#98A2AE}
+.kpi.hl b{color:#fff}
+
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:132px 1fr 52px;gap:11px;align-items:center;font-size:12.5px}
+.bar u{text-decoration:none;font-family:var(--mono);font-size:11px}
+.bar .track{height:16px;background:var(--substrate);border-radius:2px;overflow:hidden}
+.bar .fill{height:100%;background:var(--c);min-width:2px;transition:width .5s cubic-bezier(.2,.7,.3,1)}
+.bar b{font-family:var(--mono);font-size:11.5px;text-align:right}
+.mlist{display:grid;gap:7px}
+.mrow{display:grid;grid-template-columns:1fr 42px;gap:10px;font-size:12.5px;padding-bottom:6px;border-bottom:1px solid var(--substrate-2)}
+.mrow b{font-family:var(--mono);text-align:right}
+.weeks{display:flex;align-items:flex-end;gap:5px;height:118px;padding-top:6px}
+.week{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-width:0}
+.week .seg{border-radius:1px;background:var(--c)}
+.week u{text-decoration:none;font-family:var(--mono);font-size:9px;color:var(--steel);text-align:center;padding-top:4px;border-top:1px solid var(--line);margin-top:4px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:10px;color:var(--steel);margin-top:12px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:5px}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,18px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:var(--r);font-family:var(--mono);font-size:12px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.filters{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.sub{font-size:12.5px;color:var(--steel);margin:-4px 0 16px}
+.sec{margin-bottom:20px}
+code{font-family:var(--mono);font-size:12px;background:var(--substrate);padding:1px 5px;border-radius:2px}
+ol.steps{margin:0;padding-left:19px;font-size:13px}
+ol.steps li{margin-bottom:7px}
+@media(max-width:900px){
+  .cols,.grid2,.grid3,.filters{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr 1fr}
+  .inks{grid-template-columns:1fr 1fr}
+  .bar{grid-template-columns:96px 1fr 44px}
+  .counter{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top">
+  <div class="topin">
+    <svg class="reg" viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="9.5" fill="none" stroke="#fff" stroke-width="1.2"/>
+      <circle cx="16" cy="16" r="4" fill="none" stroke="#fff" stroke-width="1.2"/>
+      <path d="M16 1v9M16 22v9M1 16h9M22 16h9" stroke="#fff" stroke-width="1.2"/>
+    </svg>
+    <div class="brand">
+      <h1>Controle de atendimentos</h1>
+      <p>Flexografia · aprovação de arte · 90 dias</p>
+    </div>
+    <div class="counter">
+      <b id="cTotal">0</b>
+      <span>lançamentos</span>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="novo" aria-selected="true">Registrar</button>
+    <button role="tab" data-tab="lista" aria-selected="false">Registros</button>
+    <button role="tab" data-tab="painel" aria-selected="false">Painel</button>
+    <button role="tab" data-tab="sessoes" aria-selected="false">Sessões</button>
+    <button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+  </nav>
+  <div class="colorbar">
+    <i style="background:#0098D4"></i><i style="background:#D6006E"></i><i style="background:#F2C200"></i>
+    <i style="background:#14171D"></i><i style="background:#5C6672"></i><i style="background:#0098D4"></i>
+    <i style="background:#D6006E"></i><i style="background:#F2C200"></i><i style="background:#14171D"></i>
+    <i style="background:#5C6672"></i>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================= REGISTRAR ================= -->
+<section class="panel on" id="tab-novo">
+  <div class="cols">
+    <div class="card">
+      <h2 id="formTitle">Novo lançamento</h2>
+      <div class="pad">
+        <div class="grid3">
+          <div class="field"><label for="fData">Data</label><input type="date" id="fData"></div>
+          <div class="field"><label for="fReq">Nº do requerimento <em>*</em></label><input id="fReq" class="mono" placeholder="REQ-10482" autocomplete="off"></div>
+          <div class="field"><label for="fVersao">Versão da arte</label><input type="number" id="fVersao" class="mono" min="1" max="30" value="1"></div>
+        </div>
+        <div class="vmeter" id="vmeter" aria-hidden="true"></div>
+        <p class="hint" id="vhint">Meta: aprovar em até 4 versões.</p>
+
+        <div class="grid2" style="margin-top:16px">
+          <div class="field"><label for="fCliente">Cliente</label><input id="fCliente" list="dlClientes" autocomplete="off"><datalist id="dlClientes"></datalist></div>
+          <div class="field"><label for="fVendedor">Vendedor</label><input id="fVendedor" list="dlVendedores" autocomplete="off"><datalist id="dlVendedores"></datalist></div>
+        </div>
+
+        <div class="field">
+          <label>De onde veio o retrabalho <em>*</em></label>
+          <div class="inks" id="inks"></div>
+        </div>
+
+        <div class="field"><label for="fMotivo">O que aconteceu <em>*</em></label>
+          <select id="fMotivo"></select>
+          <p class="hint">Escolha primeiro a origem — a lista muda conforme ela.</p>
+        </div>
+
+        <div class="field"><label for="fResumo">Resumo do ocorrido <em>*</em></label>
+          <textarea id="fResumo" placeholder="Duas frases bastam. Diga o que foi pedido, o que voltou e por quê."></textarea>
+        </div>
+
+        <div class="field"><label for="fAcao">Ação corretiva / recomendação</label>
+          <textarea id="fAcao" style="min-height:58px" placeholder="O que evita esse mesmo caso na próxima vez."></textarea>
+        </div>
+
+        <div class="grid3">
+          <div class="field"><label for="fNova">Gerou nova versão?</label><select id="fNova"><option>Sim</option><option>Não</option></select></div>
+          <div class="field"><label for="fStatus">Status</label><select id="fStatus"><option>Aberto</option><option>Em tratativa</option><option selected>Resolvido</option><option>Recorrente</option></select></div>
+          <div class="field"><label for="fReinc">Reincidente?</label><select id="fReinc"><option>Não</option><option>Sim</option></select></div>
+        </div>
+
+        <div class="row-btns" style="margin-top:6px">
+          <button class="btn" id="btnSalvar">Salvar lançamento</button>
+          <button class="btn ghost sm" id="btnLimpar">Limpar</button>
+          <button class="btn ghost sm" id="btnCancelar" hidden>Cancelar edição</button>
+          <span class="hint" id="syncHint" style="margin:0 0 0 auto"></span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card sec">
+        <h2>Lançados hoje</h2>
+        <div class="pad" id="hoje"></div>
+      </div>
+      <div class="card">
+        <h2>Antes de fechar o requerimento</h2>
+        <div class="pad">
+          <ol class="steps">
+            <li>Um pedido por linha, numerado.</li>
+            <li>Diga <b>onde</b> na arte, não só o quê.</li>
+            <li>Descreva o resultado esperado, não o comando.</li>
+            <li>Marque o que já está aprovado e não pode mudar.</li>
+            <li>Separe pedido do cliente de pedido interno.</li>
+            <li>Anexe a marcação visual.</li>
+            <li>Confirme: esta é a lista completa da versão.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= REGISTROS ================= -->
+<section class="panel" id="tab-lista">
+  <div class="filters">
+    <input id="qBusca" placeholder="Buscar por requerimento, cliente ou texto">
+    <select id="qOrigem"><option value="">Todas as origens</option></select>
+    <select id="qVendedor"><option value="">Todos os vendedores</option></select>
+    <select id="qStatus"><option value="">Todos os status</option><option>Aberto</option><option>Em tratativa</option><option>Resolvido</option><option>Recorrente</option></select>
+  </div>
+  <div class="row-btns" style="margin-bottom:16px">
+    <button class="btn ghost sm" id="btnCSV">Baixar CSV</button>
+    <button class="btn ghost sm" id="btnTSV">Copiar para colar no Sheets</button>
+    <button class="btn ghost sm" id="btnSync" hidden>Enviar pendentes ao Sheets</button>
+    <span class="hint" id="contagem" style="margin-left:auto"></span>
+  </div>
+  <p class="hint" style="margin:-8px 0 16px">As 13 colunas saem na ordem exata da aba Registros. Cole na coluna A da primeira linha vazia — a coluna Semana já vem calculada.</p>
+  <div id="lista"></div>
+</section>
+
+<!-- ================= PAINEL ================= -->
+<section class="panel" id="tab-painel">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2 sec">
+    <div class="card">
+      <h2>De onde vem o retrabalho</h2>
+      <div class="pad"><div class="bars" id="barsOrigem"></div></div>
+    </div>
+    <div class="card">
+      <h2>Requerimentos em aberto</h2>
+      <div class="pad"><div class="mlist" id="listaReq"></div></div>
+    </div>
+  </div>
+  <div class="card sec">
+    <h2>Semana a semana</h2>
+    <div class="pad">
+      <div class="weeks" id="weeks"></div>
+      <div class="legend">
+        <span style="--c:#0098D4"><i></i>3Studio</span>
+        <span style="--c:#D6006E"><i></i>Vendedor</span>
+        <span style="--c:#F2C200"><i></i>Cliente</span>
+        <span style="--c:#5C6672"><i></i>Processo/Sistema</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Motivos mais frequentes</h2>
+    <div class="pad"><div class="mlist" id="topMotivos"></div></div>
+  </div>
+</section>
+
+<!-- ================= SESSÕES ================= -->
+<section class="panel" id="tab-sessoes">
+  <div class="cols">
+    <div class="card">
+      <h2>Registrar sessão de acompanhamento</h2>
+      <div class="pad">
+        <div class="grid3">
+          <div class="field"><label for="sData">Data</label><input type="date" id="sData"></div>
+          <div class="field"><label for="sEquipe">Equipe</label><input id="sEquipe" placeholder="Equipe A"></div>
+          <div class="field"><label for="sDur">Duração (h)</label><input type="number" id="sDur" class="mono" step="0.25" min="0" value="1.5"></div>
+        </div>
+        <div class="field"><label for="sPauta">Pauta</label><input id="sPauta" placeholder="Padrão de abertura de requerimento"></div>
+        <div class="field"><label for="sPontos">Principais pontos observados</label><textarea id="sPontos"></textarea></div>
+        <div class="field"><label for="sEnc">Encaminhamentos</label><textarea id="sEnc" style="min-height:58px"></textarea></div>
+        <div class="grid2">
+          <div class="field"><label for="sResp">Responsável</label><input id="sResp"></div>
+          <div class="field"><label for="sPrazo">Prazo</label><input type="date" id="sPrazo"></div>
+        </div>
+        <button class="btn" id="btnSessao">Salvar sessão</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Histórico</h2>
+      <div class="pad">
+        <div class="row-btns" style="margin-bottom:14px">
+          <button class="btn ghost sm" id="btnCSVses">Baixar CSV</button>
+          <button class="btn ghost sm" id="btnTSVses">Copiar para colar no Sheets</button>
+        </div>
+        <div id="listaSessoes"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= AJUSTES ================= -->
+<section class="panel" id="tab-ajustes">
+  <div class="cols">
+    <div class="card sec">
+      <h2>Programa</h2>
+      <div class="pad">
+        <div class="grid2">
+          <div class="field"><label for="cInicio">Início do programa</label><input type="date" id="cInicio"></div>
+          <div class="field"><label for="cMeta">Meta de versões</label><input type="number" id="cMeta" class="mono" min="1" max="10" value="4"></div>
+        </div>
+        <div class="field"><label for="cVendedores">Vendedores (um por linha)</label><textarea id="cVendedores" class="mono" style="min-height:96px"></textarea></div>
+        <div class="field"><label for="cClientes">Clientes (um por linha)</label><textarea id="cClientes" class="mono" style="min-height:96px"></textarea></div>
+        <button class="btn" id="btnConfig">Salvar ajustes</button>
+      </div>
+    </div>
+    <div>
+      <div class="card sec">
+        <h2>Ligar no Google Sheets</h2>
+        <div class="pad">
+          <p class="sub">Com o endereço abaixo preenchido, cada lançamento salvo aqui vira uma linha na sua planilha, na hora. Sem ele, o sistema funciona igual — você só exporta por CSV quando quiser.</p>
+          <div class="field"><label for="cHook">Endereço do app da web</label><input id="cHook" class="mono" placeholder="https://script.google.com/macros/s/.../exec"></div>
+          <div class="row-btns"><button class="btn ghost sm" id="btnTeste">Testar conexão</button><button class="btn ghost sm" id="btnHook">Salvar endereço</button></div>
+          <p class="hint">Como obter esse endereço: abra a planilha no Sheets → Extensões → Apps Script → cole o arquivo <code>google-sheets-apps-script.gs</code> → Implantar → App da web → acesso para “qualquer pessoa” → copie a URL.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Backup</h2>
+        <div class="pad">
+          <div class="row-btns">
+            <button class="btn ghost sm" id="btnExpJSON">Baixar backup</button>
+            <button class="btn ghost sm" id="btnImpJSON">Restaurar backup</button>
+            <button class="btn danger sm" id="btnZerar">Apagar tudo</button>
+          </div>
+          <input type="file" id="fileJSON" accept="application/json" hidden>
+          <p class="hint">Os dados ficam guardados neste navegador. Baixe um backup antes de trocar de máquina.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================ dados ============================ */
+const ORIGENS = [
+  {k:"3Studio",         c:"#0098D4", soft:"#E1F1FA"},
+  {k:"Vendedor",        c:"#D6006E", soft:"#FBE3EE"},
+  {k:"Cliente",         c:"#F2C200", soft:"#FDF4D6"},
+  {k:"Processo/Sistema",c:"#5C6672", soft:"#E7EAEE"}
+];
+const MOTIVOS = {
+  "3Studio":[
+    "Designer entendeu a alteração de forma errada",
+    "Alteração solicitada não foi executada",
+    "Executou alteração além do que foi pedido",
+    "Erro de conteúdo (texto, código de barras, peso, validade)",
+    "Erro técnico de flexografia (cor, trap, distorção, sangria, faca)",
+    "Enviou versão/arquivo errado ou fora do padrão",
+    "Não consultou o histórico de versões anteriores",
+    "Recebeu briefing incompleto e não questionou"],
+  "Vendedor":[
+    "Reprovou com duplicidade de entendimento",
+    "Reprovou sem detalhamento suficiente",
+    "Abriu requerimento com informações incompletas",
+    "Faltou explicação para o cliente por parte da equipe de vendas",
+    "Repassou a alteração do cliente de forma incorreta",
+    "Reprovou fora do sistema (WhatsApp, e-mail, telefone)",
+    "Não validou dados técnicos com o cliente antes de abrir",
+    "Reprovou item que já estava aprovado em versão anterior"],
+  "Cliente":[
+    "Cliente solicitou novas alterações",
+    "Cliente mudou informação que já havia aprovado",
+    "Cliente enviou material/arquivo incorreto ou de baixa qualidade",
+    "Cliente demorou a responder e gerou retrabalho",
+    "Alteração por exigência legal ou normativa",
+    "Cliente pediu alteração direto ao designer, fora do fluxo"],
+  "Processo/Sistema":[
+    "Campo do requerimento não existe / não comporta a informação",
+    "Histórico de reprovações não visível para o designer",
+    "Falha de comunicação entre etapas do fluxo"]
+};
+const COL = Object.fromEntries(ORIGENS.map(o=>[o.k,o]));
+const K = {reg:"consultoria:registros", ses:"consultoria:sessoes", cfg:"consultoria:config"};
+
+let registros = [], sessoes = [], editId = null;
+let cfg = {inicio:"", meta:4, vendedores:[], clientes:[], hook:""};
+
+/* ---------- armazenamento (com reserva em memória) ---------- */
+const mem = {};
+async function load(key, fb){
+  try{ const r = await window.storage.get(key); return r && r.value ? JSON.parse(r.value) : fb; }
+  catch(e){ return (key in mem) ? mem[key] : fb; }
+}
+async function save(key, val){
+  mem[key] = val;
+  try{ await window.storage.set(key, JSON.stringify(val)); }catch(e){}
+}
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const hoje = () => new Date().toISOString().slice(0,10);
+const brDate = s => s ? s.split("-").reverse().join("/") : "";
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),2600); }
+function semana(dataISO){
+  if(!dataISO || !cfg.inicio) return null;
+  const d = (new Date(dataISO+"T12:00") - new Date(cfg.inicio+"T12:00"))/864e5;
+  return d < 0 ? null : Math.floor(d/7)+1;
+}
+
+/* ============================ formulário ============================ */
+function pintaOrigens(){
+  $("#inks").innerHTML = ORIGENS.map((o,i)=>
+    `<label class="ink" style="--c:${o.c};--soft:${o.soft}">
+       <input type="radio" name="origem" value="${o.k}"${i===1?" checked":""}>
+       <span>${o.k==="Processo/Sistema"?"Processo":o.k}</span></label>`).join("");
+  $("#inks").addEventListener("change", pintaMotivos);
+  const sel = $("#qOrigem");
+  ORIGENS.forEach(o=>sel.insertAdjacentHTML("beforeend",`<option>${o.k}</option>`));
+}
+const origemSel = () => (document.querySelector('input[name=origem]:checked')||{}).value || "Vendedor";
+function pintaMotivos(){
+  const o = origemSel();
+  $("#fMotivo").innerHTML = MOTIVOS[o].map(m=>`<option>${esc(m)}</option>`).join("");
+}
+function pintaMedidor(){
+  const v = Math.max(1, Math.min(30, +$("#fVersao").value || 1));
+  const meta = cfg.meta || 4, total = Math.max(meta+2, v);
+  let h = "";
+  for(let i=1;i<=total;i++){
+    const cls = i>v ? "" : (i>meta ? "x" : "f");
+    h += `<i class="${cls}">V${i}</i>`;
+  }
+  $("#vmeter").innerHTML = h;
+  $("#vhint").textContent = v > meta
+    ? `Fora da meta: esta arte já está na versão ${v}, acima das ${meta} previstas.`
+    : `Meta: aprovar em até ${meta} versões.`;
+  $("#vhint").style.color = v > meta ? "#D6006E" : "";
+}
+function limpaForm(){
+  editId = null;
+  $("#formTitle").textContent = "Novo lançamento";
+  $("#btnSalvar").textContent = "Salvar lançamento";
+  $("#btnCancelar").hidden = true;
+  ["fReq","fCliente","fResumo","fAcao"].forEach(id=>$("#"+id).value="");
+  $("#fData").value = hoje(); $("#fVersao").value = 1;
+  $("#fStatus").value = "Resolvido"; $("#fNova").value="Sim"; $("#fReinc").value="Não";
+  document.querySelectorAll("[data-invalid]").forEach(e=>e.removeAttribute("data-invalid"));
+  pintaMedidor();
+}
+function valida(){
+  let ok = true;
+  [["fReq",v=>v.trim()],["fResumo",v=>v.trim()]].forEach(([id,f])=>{
+    const el = $("#"+id);
+    if(!f(el.value)){ el.setAttribute("data-invalid",""); ok=false; } else el.removeAttribute("data-invalid");
+  });
+  if(!ok) toast("Preencha o número do requerimento e o resumo.");
+  return ok;
+}
+async function salvar(){
+  if(!valida()) return;
+  const o = origemSel();
+  const item = {
+    id: editId || (Date.now()+"-"+Math.random().toString(36).slice(2,7)),
+    data: $("#fData").value || hoje(),
+    requerimento: $("#fReq").value.trim(),
+    cliente: $("#fCliente").value.trim(),
+    vendedor: $("#fVendedor").value.trim(),
+    origem: o,
+    motivo: $("#fMotivo").value,
+    versao: +$("#fVersao").value || 1,
+    novaVersao: $("#fNova").value,
+    resumo: $("#fResumo").value.trim(),
+    acao: $("#fAcao").value.trim(),
+    status: $("#fStatus").value,
+    reincidente: $("#fReinc").value,
+    sync: false
+  };
+  if(editId){
+    const i = registros.findIndex(r=>r.id===editId);
+    item.sync = registros[i].sync;
+    registros[i] = item;
+  } else registros.unshift(item);
+
+  aprendeNomes(item);
+  await save(K.reg, registros);
+  const msg = editId ? "Lançamento atualizado." : "Lançamento salvo.";
+  limpaForm(); render();
+  if(cfg.hook && !item.sync) enviar([item]).then(n=>toast(n?msg+" Enviado ao Sheets.":msg+" Envio ao Sheets pendente."));
+  else toast(msg);
+}
+function aprendeNomes(item){
+  let mudou = false;
+  if(item.vendedor && !cfg.vendedores.includes(item.vendedor)){ cfg.vendedores.push(item.vendedor); mudou=true; }
+  if(item.cliente && !cfg.clientes.includes(item.cliente)){ cfg.clientes.push(item.cliente); mudou=true; }
+  if(mudou){ save(K.cfg,cfg); pintaListas(); }
+}
+function editar(id){
+  const r = registros.find(x=>x.id===id); if(!r) return;
+  editId = id;
+  $("#fData").value=r.data; $("#fReq").value=r.requerimento; $("#fCliente").value=r.cliente;
+  $("#fVendedor").value=r.vendedor; $("#fVersao").value=r.versao; $("#fResumo").value=r.resumo;
+  $("#fAcao").value=r.acao; $("#fStatus").value=r.status; $("#fNova").value=r.novaVersao;
+  $("#fReinc").value=r.reincidente;
+  const radio = document.querySelector(`input[name=origem][value="${r.origem}"]`);
+  if(radio) radio.checked = true;
+  pintaMotivos(); $("#fMotivo").value = r.motivo; pintaMedidor();
+  $("#formTitle").textContent = "Editando lançamento";
+  $("#btnSalvar").textContent = "Salvar alterações";
+  $("#btnCancelar").hidden = false;
+  abaAtiva("novo"); window.scrollTo({top:0,behavior:"smooth"});
+}
+async function excluir(id){
+  if(!confirm("Excluir este lançamento? Ele não volta.")) return;
+  registros = registros.filter(r=>r.id!==id);
+  await save(K.reg, registros); render(); toast("Lançamento excluído.");
+}
+
+/* ============================ listas ============================ */
+function cardRegistro(r, compacto){
+  const c = COL[r.origem] || COL["Processo/Sistema"];
+  const meta = cfg.meta || 4;
+  const alerta = r.versao > meta;
+  return `<article class="rec" style="--c:${c.c}">
+    <div class="stripe"></div>
+    <div class="in">
+      <div class="l1">
+        <span class="num">${esc(r.requerimento)}</span>
+        <span class="tag" style="--soft:${c.soft}">${esc(r.origem)}</span>
+        <span class="tag ${alerta?"al":"st"}">V${r.versao}</span>
+        <span class="date">${brDate(r.data)}</span>
+        ${r.sync?'<span class="tag ok">Sheets</span>':""}
+      </div>
+      <p class="motive">${esc(r.motivo)}</p>
+      <p class="txt">${esc(r.resumo)}</p>
+      ${!compacto && r.acao?`<p class="txt" style="margin-top:6px"><b>Ação:</b> ${esc(r.acao)}</p>`:""}
+      <div class="meta">
+        ${r.cliente?`<span>${esc(r.cliente)}</span>`:""}
+        ${r.vendedor?`<span>${esc(r.vendedor)}</span>`:""}
+        <span>${esc(r.status)}</span>
+        ${r.reincidente==="Sim"?"<span>reincidente</span>":""}
+        <span class="acts">
+          <button data-edit="${r.id}">editar</button>
+          <button data-del="${r.id}">excluir</button>
+        </span>
+      </div>
+    </div></article>`;
+}
+function filtra(){
+  const q = $("#qBusca").value.toLowerCase().trim();
+  const o = $("#qOrigem").value, v = $("#qVendedor").value, s = $("#qStatus").value;
+  return registros.filter(r=>{
+    if(o && r.origem!==o) return false;
+    if(v && r.vendedor!==v) return false;
+    if(s && r.status!==s) return false;
+    if(q && !(`${r.requerimento} ${r.cliente} ${r.vendedor} ${r.motivo} ${r.resumo} ${r.acao}`.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+function renderLista(){
+  const f = filtra();
+  $("#contagem").textContent = `${f.length} de ${registros.length} lançamentos`;
+  $("#lista").innerHTML = f.length ? f.map(r=>cardRegistro(r)).join("")
+    : `<div class="empty"><b>Nada por aqui</b>${registros.length?"Nenhum lançamento corresponde a esses filtros.":"O primeiro lançamento que você salvar aparece nesta lista."}</div>`;
+  const h = registros.filter(r=>r.data===hoje());
+  $("#hoje").innerHTML = h.length ? h.map(r=>cardRegistro(r,true)).join("")
+    : `<div class="empty" style="padding:22px"><b>Dia limpo</b>Nenhum atendimento lançado hoje.</div>`;
+  $("#cTotal").textContent = registros.length;
+  $("#btnSync").hidden = !(cfg.hook && registros.some(r=>!r.sync));
+}
+function renderSessoes(){
+  $("#listaSessoes").innerHTML = sessoes.length ? sessoes.map(s=>`
+    <article class="rec" style="--c:#14171D"><div class="stripe"></div><div class="in">
+      <div class="l1"><span class="num">${brDate(s.data)}</span>
+        <span class="tag st">${esc(s.equipe||"—")}</span>
+        <span class="tag st">${s.duracao}h</span></div>
+      <p class="motive">${esc(s.pauta||"Sessão de acompanhamento")}</p>
+      ${s.pontos?`<p class="txt">${esc(s.pontos)}</p>`:""}
+      ${s.encaminhamentos?`<p class="txt" style="margin-top:6px"><b>Encaminhamento:</b> ${esc(s.encaminhamentos)}${s.responsavel?" — "+esc(s.responsavel):""}${s.prazo?" até "+brDate(s.prazo):""}</p>`:""}
+      <div class="meta"><span class="acts"><button data-dels="${s.id}">excluir</button></span></div>
+    </div></article>`).join("")
+    : `<div class="empty"><b>Nenhuma sessão registrada</b>São 2 encontros por semana, de 1h a 1h30. Registre o primeiro ao lado.</div>`;
+}
+
+/* ============================ painel ============================ */
+function render(){
+  renderLista(); renderSessoes(); renderPainel(); pintaListas();
+}
+function renderPainel(){
+  const meta = cfg.meta || 4;
+  const reqs = {};
+  registros.forEach(r=>{
+    const k = r.requerimento || "—";
+    if(!reqs[k]) reqs[k] = {max:0, n:0, cliente:r.cliente, vendedor:r.vendedor};
+    reqs[k].max = Math.max(reqs[k].max, r.versao||1);
+    reqs[k].n++;
+  });
+  const chaves = Object.keys(reqs);
+  const acima = chaves.filter(k=>reqs[k].max>meta).length;
+  const mediaV = chaves.length ? (chaves.reduce((a,k)=>a+reqs[k].max,0)/chaves.length) : 0;
+  const horas = sessoes.reduce((a,s)=>a+(+s.duracao||0),0);
+  const dentro = chaves.length ? Math.round((chaves.length-acima)/chaves.length*100) : 0;
+
+  $("#kpis").innerHTML = [
+    ["Lançamentos registrados", registros.length, ""],
+    ["Requerimentos acompanhados", chaves.length, ""],
+    ["Versão máxima média", mediaV?mediaV.toFixed(1):"—", "", true],
+    ["Dentro da meta de "+meta, chaves.length?dentro:"—", chaves.length?"%":""],
+    ["Acima da meta", acima, ""],
+    ["Ocorrências por requerimento", chaves.length?(registros.length/chaves.length).toFixed(1):"—",""],
+    ["Sessões realizadas", sessoes.length, ""],
+    ["Horas de acompanhamento", horas.toFixed(1).replace(".0",""), "h"]
+  ].map(([t,v,u,hl])=>`<div class="kpi${hl?" hl":""}"><span>${t}</span><b>${v}<i>${u||""}</i></b></div>`).join("");
+
+  const tot = registros.length || 1;
+  $("#barsOrigem").innerHTML = ORIGENS.map(o=>{
+    const n = registros.filter(r=>r.origem===o.k).length;
+    return `<div class="bar" style="--c:${o.c}"><u>${o.k}</u>
+      <div class="track"><div class="fill" style="width:${(n/tot*100).toFixed(1)}%"></div></div>
+      <b>${n} · ${Math.round(n/tot*100)}%</b></div>`;
+  }).join("");
+
+  const abertos = chaves.map(k=>({k,...reqs[k]})).sort((a,b)=>b.max-a.max).slice(0,8);
+  $("#listaReq").innerHTML = abertos.length ? abertos.map(r=>
+    `<div class="mrow"><span class="mono">${esc(r.k)}${r.cliente?' <span style="color:#5C6672">· '+esc(r.cliente)+'</span>':''}</span>
+     <b style="color:${r.max>meta?'#D6006E':'#14171D'}">V${r.max}</b></div>`).join("")
+    : `<p class="hint">Ainda sem requerimentos lançados.</p>`;
+
+  const semanas = 13, dados = Array.from({length:semanas},()=>({}));
+  let maxSem = 1;
+  registros.forEach(r=>{
+    const s = semana(r.data);
+    if(s && s>=1 && s<=semanas){
+      dados[s-1][r.origem] = (dados[s-1][r.origem]||0)+1;
+      const t = Object.values(dados[s-1]).reduce((a,b)=>a+b,0);
+      if(t>maxSem) maxSem = t;
+    }
+  });
+  $("#weeks").innerHTML = dados.map((d,i)=>{
+    const segs = ORIGENS.filter(o=>d[o.k]).map(o=>
+      `<div class="seg" style="--c:${o.c};height:${(d[o.k]/maxSem*88).toFixed(1)}px" title="${o.k}: ${d[o.k]}"></div>`).join("");
+    return `<div class="week">${segs}<u>${i+1}</u></div>`;
+  }).join("");
+
+  const cont = {};
+  registros.forEach(r=>cont[r.motivo] = (cont[r.motivo]||0)+1);
+  const top = Object.entries(cont).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  $("#topMotivos").innerHTML = top.length ? top.map(([m,n])=>
+    `<div class="mrow"><span>${esc(m)}</span><b>${n}</b></div>`).join("")
+    : `<p class="hint">Os motivos mais frequentes aparecem aqui conforme você lança os atendimentos.</p>`;
+}
+
+/* ============================ exportação ============================ */
+const CAB = ["Data","Semana","Nº Requerimento","Cliente","Vendedor","Origem","Motivo",
+             "Versão da arte","Gerou nova versão?","Resumo do ocorrido",
+             "Ação corretiva / recomendação","Status","Reincidente?"];
+const linha = r => [brDate(r.data), semana(r.data)||"", r.requerimento, r.cliente, r.vendedor,
+                    r.origem, `[${r.origem}] ${r.motivo}`, r.versao, r.novaVersao, r.resumo, r.acao, r.status, r.reincidente];
+function baixa(nome, conteudo, tipo){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([conteudo],{type:tipo}));
+  a.download = nome; a.click(); URL.revokeObjectURL(a.href);
+}
+const CAB_SES = ["Data","Semana","Equipe","Participantes","Duração (h)","Pauta",
+                 "Principais pontos observados","Encaminhamentos","Responsável","Prazo","Status"];
+const linhaSes = s => [brDate(s.data), semana(s.data)||"", s.equipe, "", s.duracao, s.pauta,
+                       s.pontos, s.encaminhamentos, s.responsavel, brDate(s.prazo), "Realizada"];
+
+function csv(cab, linhas, nome, aba){
+  const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
+  const txt = "\uFEFF" + [cab, ...linhas].map(l=>l.map(q).join(";")).join("\r\n");
+  baixa(`${nome}-${hoje()}.csv`, txt, "text/csv;charset=utf-8");
+  toast(`CSV baixado. Ele segue a ordem das colunas da aba ${aba}.`);
+}
+async function tsv(linhas, nome, aba){
+  const txt = linhas.map(l=>l.map(v=>String(v??"").replace(/[\t\n\r]+/g," ")).join("\t")).join("\n");
+  try{ await navigator.clipboard.writeText(txt); toast(`Copiado. Cole na primeira célula vazia da aba ${aba}.`); }
+  catch(e){ baixa(`${nome}-${hoje()}.txt`, txt, "text/plain;charset=utf-8"); toast("Cópia bloqueada pelo navegador — baixei em .txt."); }
+}
+
+/* ============================ Google Sheets ============================ */
+async function envia(tipo, linhas){
+  if(!cfg.hook || !linhas.length) return false;
+  try{
+    await fetch(cfg.hook, {method:"POST", mode:"no-cors",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({tipo, linhas})});
+    return true;
+  }catch(e){ return false; }
+}
+async function enviar(itens){
+  const ok = await envia("registros", itens.map(linha));
+  if(!ok) return 0;
+  itens.forEach(i=>{ const r = registros.find(x=>x.id===i.id); if(r) r.sync = true; });
+  await save(K.reg, registros); renderLista();
+  return itens.length;
+}
+async function sincroniza(){
+  const pend = registros.filter(r=>!r.sync);
+  if(!pend.length){ toast("Nada pendente."); return; }
+  const n = await enviar(pend);
+  toast(n ? `${n} lançamento(s) enviados ao Sheets.` : "Não consegui falar com o Sheets. Confira o endereço em Ajustes.");
+}
+
+/* ============================ ajustes ============================ */
+function pintaListas(){
+  $("#dlClientes").innerHTML = cfg.clientes.map(c=>`<option value="${esc(c)}">`).join("");
+  $("#dlVendedores").innerHTML = cfg.vendedores.map(c=>`<option value="${esc(c)}">`).join("");
+  const sel = $("#qVendedor"), atual = sel.value;
+  sel.innerHTML = `<option value="">Todos os vendedores</option>` + cfg.vendedores.map(v=>`<option>${esc(v)}</option>`).join("");
+  sel.value = atual;
+}
+function preencheAjustes(){
+  $("#cInicio").value = cfg.inicio || "";
+  $("#cMeta").value = cfg.meta || 4;
+  $("#cVendedores").value = cfg.vendedores.join("\n");
+  $("#cClientes").value = cfg.clientes.join("\n");
+  $("#cHook").value = cfg.hook || "";
+  $("#syncHint").textContent = cfg.hook ? "Ligado ao Google Sheets" : "";
+}
+
+/* ============================ navegação ============================ */
+function abaAtiva(nome){
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===nome));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on", p.id==="tab-"+nome));
+}
+
+/* ============================ eventos ============================ */
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>abaAtiva(b.dataset.tab));
+$("#fVersao").addEventListener("input", pintaMedidor);
+$("#btnSalvar").onclick = salvar;
+$("#btnLimpar").onclick = ()=>{ limpaForm(); toast("Formulário limpo."); };
+$("#btnCancelar").onclick = ()=>{ limpaForm(); toast("Edição cancelada."); };
+["qBusca","qOrigem","qVendedor","qStatus"].forEach(id=>$("#"+id).addEventListener("input", renderLista));
+$("#btnCSV").onclick = ()=>csv(CAB, filtra().map(linha), "atendimentos", "Registros");
+$("#btnTSV").onclick = ()=>tsv(filtra().map(linha), "atendimentos", "Registros");
+$("#btnCSVses").onclick = ()=>csv(CAB_SES, sessoes.map(linhaSes), "sessoes", "Sessões");
+$("#btnTSVses").onclick = ()=>tsv(sessoes.map(linhaSes), "sessoes", "Sessões");
+$("#btnSync").onclick = sincroniza;
+document.body.addEventListener("click", e=>{
+  const ed = e.target.dataset?.edit, dl = e.target.dataset?.del, ds = e.target.dataset?.dels;
+  if(ed) editar(ed);
+  if(dl) excluir(dl);
+  if(ds){ if(confirm("Excluir esta sessão?")){ sessoes = sessoes.filter(s=>s.id!==ds); save(K.ses,sessoes); render(); toast("Sessão excluída."); } }
+});
+$("#btnSessao").onclick = async ()=>{
+  if(!$("#sData").value){ toast("Informe a data da sessão."); return; }
+  sessoes.unshift({id:Date.now()+"", data:$("#sData").value, equipe:$("#sEquipe").value.trim(),
+    duracao:+$("#sDur").value||0, pauta:$("#sPauta").value.trim(), pontos:$("#sPontos").value.trim(),
+    encaminhamentos:$("#sEnc").value.trim(), responsavel:$("#sResp").value.trim(), prazo:$("#sPrazo").value});
+  sessoes.sort((a,b)=>b.data.localeCompare(a.data));
+  await save(K.ses, sessoes);
+  const nova = sessoes[0];
+  ["sPauta","sPontos","sEnc"].forEach(id=>$("#"+id).value="");
+  render();
+  if(cfg.hook) envia("sessoes",[linhaSes(nova)]).then(ok=>toast(ok?"Sessão registrada e enviada ao Sheets.":"Sessão registrada."));
+  else toast("Sessão registrada.");
+};
+$("#btnConfig").onclick = async ()=>{
+  cfg.inicio = $("#cInicio").value;
+  cfg.meta = +$("#cMeta").value || 4;
+  cfg.vendedores = $("#cVendedores").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  cfg.clientes = $("#cClientes").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  await save(K.cfg, cfg); render(); pintaMedidor(); toast("Ajustes salvos.");
+};
+$("#btnHook").onclick = async ()=>{
+  cfg.hook = $("#cHook").value.trim();
+  await save(K.cfg, cfg); preencheAjustes(); renderLista();
+  toast(cfg.hook ? "Endereço salvo. Novos lançamentos vão direto para o Sheets." : "Envio ao Sheets desligado.");
+};
+$("#btnTeste").onclick = async ()=>{
+  const url = $("#cHook").value.trim();
+  if(!url){ toast("Cole primeiro o endereço do app da web."); return; }
+  try{
+    await fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({tipo:"teste"})});
+    toast("Enviei um teste. Confira se apareceu uma linha na planilha.");
+  }catch(e){ toast("Não consegui alcançar esse endereço."); }
+};
+$("#btnExpJSON").onclick = ()=>{
+  baixa(`backup-consultoria-${hoje()}.json`, JSON.stringify({registros,sessoes,cfg},null,2), "application/json");
+  toast("Backup baixado.");
+};
+$("#btnImpJSON").onclick = ()=>$("#fileJSON").click();
+$("#fileJSON").onchange = async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    registros = d.registros||[]; sessoes = d.sessoes||[]; cfg = Object.assign(cfg, d.cfg||{});
+    await save(K.reg,registros); await save(K.ses,sessoes); await save(K.cfg,cfg);
+    preencheAjustes(); render(); toast("Backup restaurado.");
+  }catch(err){ toast("Esse arquivo não é um backup válido."); }
+  e.target.value = "";
+};
+$("#btnZerar").onclick = async ()=>{
+  if(!confirm("Apagar todos os lançamentos e sessões deste navegador? Baixe um backup antes.")) return;
+  registros=[]; sessoes=[];
+  await save(K.reg,[]); await save(K.ses,[]); render(); toast("Tudo apagado.");
+};
+
+/* ============================ início ============================ */
+(async function(){
+  pintaOrigens(); pintaMotivos();
+  cfg = Object.assign(cfg, await load(K.cfg, {}));
+  if(!cfg.inicio) cfg.inicio = hoje();
+  if(!cfg.vendedores.length) cfg.vendedores = [];
+  registros = await load(K.reg, []);
+  sessoes = await load(K.ses, []);
+  $("#fData").value = hoje(); $("#sData").value = hoje();
+  preencheAjustes(); limpaForm(); render();
+})();
+</script>
